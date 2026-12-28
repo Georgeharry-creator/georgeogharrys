@@ -50,13 +50,14 @@ p.innerHTML=svg(v.paused?'<path d="M7 4v16l13-8z"/>':'<path d="M6 4h4v16H6zM14 4
 l.innerHTML=svg(hp+st(v.muted?'M17 9l5 6M22 9l-5 6':'M16.5 9a4 4 0 0 1 0 6M19 6a8 8 0 0 1 0 12'));l.ariaLabel=v.muted?'Slå lyd til':'Slå lyd fra'};
 for(const e of ['play','pause','volumechange'])v.addEventListener(e,show);
 const go=()=>v.play().catch(show);
-p.onclick=()=>v.paused?go():v.pause();
+p.onclick=()=>{if(v.paused){stoppet=false;go()}else{stoppet=true;v.pause()}};
 // Lyd fra start: prøv med lyd. Siger browseren nej, starter videoen uden, og lyden kommer ved første tryk på siden
-const tegn=['pointerup','touchend','click','keydown'];
+const tegn=['touchend','click','keydown'];let nr=0,stoppet=false;
 const slut=()=>tegn.forEach(e=>removeEventListener(e,foerste));
-const medLyd=async()=>{v.muted=false;try{await v.play();return true}catch{v.muted=true;await go();return false}};
-const foerste=async e=>{if(e.target.closest?.('.knap')||v.paused)return;if(await medLyd())slut()};
-l.onclick=()=>{slut();v.muted=!v.muted;if(!v.muted)go()};
+// nr sikrer, at et gammelt, afvist forsøg ikke slår lyden fra igen efter et nyt, der lykkedes
+const medLyd=async()=>{const n=++nr;v.muted=false;try{await v.play();return true}catch{if(n===nr){v.muted=true;await go()}return false}};
+const foerste=async e=>{if(e.target.closest?.('.knap')||stoppet)return;if(await medLyd())slut()};
+l.onclick=()=>{slut();nr++;v.muted=!v.muted;if(!v.muted)go()};
 tegn.forEach(e=>addEventListener(e,foerste));
 if(!matchMedia('(prefers-reduced-motion:reduce)').matches)medLyd().then(ok=>ok?slut():laas());
 // Et almindeligt scroll tæller ikke som et tryk i browseren. Derfor styrer siden selv det første swipe, så lyden kan starte, når fingeren slipper
