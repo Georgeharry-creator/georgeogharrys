@@ -58,7 +58,15 @@ const medLyd=async()=>{v.muted=false;try{await v.play();return true}catch{v.mute
 const foerste=async e=>{if(e.target.closest?.('.knap')||v.paused)return;if(await medLyd())slut()};
 l.onclick=()=>{slut();v.muted=!v.muted;if(!v.muted)go()};
 tegn.forEach(e=>addEventListener(e,foerste));
-if(!matchMedia('(prefers-reduced-motion:reduce)').matches)medLyd().then(ok=>ok&&slut());
+if(!matchMedia('(prefers-reduced-motion:reduce)').matches)medLyd().then(ok=>ok?slut():laas());
+// Et almindeligt scroll tæller ikke som et tryk i browseren. Derfor styrer siden selv det første swipe, så lyden kan starte, når fingeren slipper
+const side=document.querySelector('.side');let y0=null,s0=0,flyttet=0;
+const laas=()=>{side.style.touchAction='none'};
+const ned=e=>{if(e.pointerType==='touch'&&e.isPrimary&&side.style.touchAction){y0=e.clientY;s0=scrollY;flyttet=0}};
+const flyt=e=>{if(y0!==null&&e.isPrimary){flyttet=y0-e.clientY;scrollTo(0,s0+flyttet)}};
+const op=e=>{if(y0===null||!e.isPrimary)return;y0=null;
+if(Math.abs(flyttet)>12){side.style.touchAction='';scrollTo({top:flyttet>0?document.documentElement.scrollHeight:0,behavior:'smooth'})}};
+addEventListener('pointerdown',ned);addEventListener('pointermove',flyt);addEventListener('pointerup',op);addEventListener('pointercancel',op);
 show();
 const SORT=57.99; // sekundet hvor videoen går i sort
 const tjek=()=>{document.body.classList.toggle('slut',v.currentTime>=SORT);requestAnimationFrame(tjek)};
