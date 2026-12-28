@@ -53,8 +53,14 @@ l.innerHTML=svg(hp+st(v.muted?'M17 9l5 6M22 9l-5 6':'M16.5 9a4 4 0 0 1 0 6M19 6a
 for(const e of ['play','pause','volumechange'])v.addEventListener(e,show);
 const go=()=>v.play().catch(show);
 p.onclick=()=>v.paused?go():v.pause();
-l.onclick=()=>{v.muted=!v.muted;if(!v.muted)go()};
-if(!matchMedia('(prefers-reduced-motion:reduce)').matches)go();
+// Lyd fra start: prøv med lyd. Siger browseren nej, starter videoen uden, og lyden kommer ved første tryk på siden
+const tegn=['pointerup','touchend','click','keydown'];
+const slut=()=>tegn.forEach(e=>removeEventListener(e,foerste));
+const medLyd=async()=>{v.muted=false;try{await v.play();return true}catch{v.muted=true;await go();return false}};
+const foerste=async e=>{if(e.target.closest?.('.knap')||v.paused)return;if(await medLyd())slut()};
+l.onclick=()=>{slut();v.muted=!v.muted;if(!v.muted)go()};
+tegn.forEach(e=>addEventListener(e,foerste));
+if(!matchMedia('(prefers-reduced-motion:reduce)').matches)medLyd().then(ok=>ok&&slut());
 show();
 const SORT=57.99; // sekundet hvor videoen går i sort
 const tjek=()=>{document.body.classList.toggle('slut',v.currentTime>=SORT);requestAnimationFrame(tjek)};
